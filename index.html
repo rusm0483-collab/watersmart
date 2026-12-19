@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMART WATER FACTORY — 3D Production Animation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#091827;color:#effaff;font:14px Arial}#v{position:fixed;inset:0}
+header,.panel,.controls,.timeline{position:absolute;z-index:2;background:#071827ed;border:1px solid #42d7ff70;border-radius:12px;padding:12px 15px;box-shadow:0 8px 28px #0005}
+header{top:13px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}header b{font-size:20px;letter-spacing:1px}small{display:block;color:#a9c4d4;margin-top:5px}.panel{right:15px;top:95px;width:275px}.panel h3{margin:0 0 8px;color:#45d9ff}.panel p{color:#c0d5e0;line-height:1.4}.metric{display:flex;justify-content:space-between;border-top:1px solid #ffffff20;padding:7px 0}.controls{left:15px;bottom:15px;display:flex;gap:7px;flex-wrap:wrap}button{background:#124765;color:white;border:1px solid #42d7ff88;border-radius:7px;padding:9px 12px;font-weight:bold;cursor:pointer}button:hover,button.active{background:#087da5}.status{color:#42e69a;font-weight:bold}.timeline{left:15px;top:94px;color:#d7edf8;font-size:12px;line-height:1.8}.timeline .on{color:#42e69a;font-weight:bold}.note{font-size:11px;color:#9eb8c8}
+@media(max-width:760px){header b{font-size:14px}.panel{width:215px;top:auto;bottom:88px;right:8px;font-size:12px}.timeline{display:none}.controls{left:8px;right:8px;bottom:8px}button{padding:7px;font-size:11px}}
+</style></head><body><div id="v"></div>
+<header><div><b>SMART WATER FACTORY</b><small>3D-анимация технологической линии производства воды</small></div><div class="status" id="status">● ПРОИЗВОДСТВО РАБОТАЕТ</div></header>
+<div class="timeline" id="timeline"><b>ТЕХНОЛОГИЧЕСКИЙ ЦИКЛ</b><br><span>1. Резервуар</span><br><span>2. Фильтрация</span><br><span>3. Подача насосом</span><br><span>4. Наполнение бутылок</span><br><span>5. Укупорка и конвейер</span></div>
+<aside class="panel"><h3 id="title">Производственный цикл</h3><p id="desc">Вода поступает в резервуар, проходит фильтрацию, подаётся насосом, разливается по бутылкам и укупоривается.</p>
+<div class="metric"><span>Температура</span><b id="temp">24.0 °C</b></div><div class="metric"><span>Давление</span><b id="pressure">2.40 bar</b></div><div class="metric"><span>Фильтрация</span><b id="filter">ОЖИДАНИЕ</b></div><div class="metric"><span>Наполнение</span><b id="fill">0 %</b></div><div class="metric"><span>Готовые бутылки</span><b id="count">0</b></div><p class="note">Учебная 3D-симуляция. Показания и производительность демонстрационные.</p></aside>
+<div class="controls"><button id="play" class="active">Ⅱ Пауза</button><button id="reset">↺ Сброс</button><button id="slow">×1 скорость</button><button id="view">Общий вид</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb7c5);scene.fog=new THREE.Fog(0x9eb7c5,26,58);
+const camera=new THREE.PerspectiveCamera(47,innerWidth/innerHeight,.1,100);camera.position.set(13,10,18);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.querySelector('#v').appendChild(renderer.domElement);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,1.5,0);orbit.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xeaf8ff,0x53616b,2));let sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(6,14,8);sun.castShadow=true;scene.add(sun);
+const M=(c,metal=.25,rough=.4)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough});
+const steel=M(0xb9c6cd,.82,.23),dark=M(0x263d4b,.55),blue=M(0x087fb8,.35,.25),green=M(0x28d88e),glass=new THREE.MeshPhysicalMaterial({color:0xa8eaff,transparent:true,opacity:.22,roughness:.08}),water=new THREE.MeshStandardMaterial({color:0x12c9ef,emissive:0x087b9e,emissiveIntensity:.42,transparent:true,opacity:.83});
+function box(x,y,z,a,b,c,m=steel){let o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cyl(x,y,z,r1,r2,h,m=steel){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,32),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function pipe(pts,r=.08,m=steel){let cr=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));let o=new THREE.Mesh(new THREE.TubeGeometry(cr,48,r,10,false),m);scene.add(o);return o}
+box(0,-.35,0,26,.5,13,M(0x657d8a,.2,.6));for(let x=-12;x<=12;x+=3){box(x,4,-6.3,.12,8,.12,dark);box(x,7.9,-6.3,3,.12,.12,steel)}box(0,8,-6.3,26,.18,.18,steel);
+// Storage tank, liquid is visibly animated level
+cyl(-9,2,0,1.45,1.45,3.5,steel);cyl(-9,3.85,0,1.38,1.38,.18,dark);cyl(-9,2,0,1.28,1.28,2.7,glass);
+let tankWater=cyl(-9,1.25,0,1.2,1.2,.15,water);tankWater.position.y=1.1;
+pipe([[-9,3.9,0],[-9,4.5,0],[-6.2,4.5,0],[-6.2,2.3,0]]);
+// three filter housings and glowing water columns
+for(let i=0;i<3;i++){let x=-5.7+i; cyl(x,1.75,0,.4,.4,2.6,steel);cyl(x,1.75,0,.31,.31,2.35,glass);cyl(x,3.12,0,.4,.4,.18,blue);cyl(x,.4,0,.4,.4,.18,dark)}
+let filterLiquid=[];for(let i=0;i<3;i++)filterLiquid.push(cyl(-5.7+i,1.75,0,.27,.27,1.8,water));
+pipe([[-6.2,2.3,0],[-4.5,2.3,0],[-3.7,2.3,0]]);
+// pump with rotating impeller visual
+box(-2.4,.45,0,2.2,.5,1.3,dark);cyl(-2.4,1.4,0,.65,.65,1.5,blue);let pumpHub=cyl(-2.4,2.2,0,.35,.35,.25,steel);let pumpRotor=new THREE.Group();pumpRotor.position.set(-2.4,2.34,.05);scene.add(pumpRotor);for(let i=0;i<6;i++){let blade=box(0,0,0,.65,.08,.13,steel);blade.rotation.z=i*Math.PI/3;pumpRotor.add(blade)}
+pipe([[-3.7,2.3,0],[-1.3,2.3,0],[0,2.3,0]]);
+// Filling machine
+box(2.5,2.3,0,4.6,.35,2.5,dark);for(let x of [.4,4.6])box(x,3.6,0,.18,3,2.4,steel);box(2.5,5.1,0,4.4,.18,2.4,steel);
+let nozzles=[];for(let x=1.1;x<=3.9;x+=.7){cyl(x,3.7,0,.12,.12,.9,blue);nozzles.push(cyl(x,3.18,0,.10,.10,.32,steel))}
+box(8,1,0,7,.35,1.7,dark);for(let x=4.8;x<11.5;x+=.45)cyl(x,.78,0,.16,.16,.16,steel);for(let z of [-.72,.72])box(8,1.25,z,7,.35,.12,steel);
+// capping gantry, moving cap press
+box(9.6,3.2,0,1.4,.3,1.5,blue);let capHead=cyl(9.6,2.65,0,.34,.34,.75,steel);let capGlow=cyl(9.6,2.22,0,.37,.37,.12,blue);
+// bottles with independent fill level and cap
+const bottleGlass=new THREE.MeshPhysicalMaterial({color:0xa6eaff,transparent:true,opacity:.38,roughness:.08});
+let bottles=[];for(let i=0;i<7;i++){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.95,20),bottleGlass);body.position.y=.65;g.add(body);let neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.22,16),bottleGlass);neck.position.y=1.22;g.add(neck);
+let liquidMesh=new THREE.Mesh(new THREE.CylinderGeometry(.195,.215,.01,20),water);liquidMesh.position.y=.2;g.add(liquidMesh);
+let cap=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.12,16),blue);cap.position.y=1.5;g.add(cap);
+g.position.set(4.8+i*1.15,1.35,0);scene.add(g);bottles.push({g,liquid:liquidMesh,cap,fill:0,capped:false,phase:0})}
+// Animated water drops in transparent pipe
+let drops=[];for(let i=0;i<22;i++){let d=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),water);scene.add(d);drops.push(d)}
+const labels=[['1. РЕЗЕРВУАР','Вода накапливается в резервуаре.'],['2. ФИЛЬТРАЦИЯ','Фильтры очищают воду от примесей.'],['3. НАСОС','Насос подаёт очищенную воду к розливу.'],['4. РОЗЛИВ','Дозирующие головки наполняют бутылки.'],['5. УКУПОРКА','Крышки закрывают бутылки, конвейер отправляет их дальше.']];
+let running=true,elapsed=0,speed=1,completed=0;const cycle=11.5;
+function setPanel(title,desc){document.querySelector('#title').textContent=title;document.querySelector('#desc').textContent=desc}
+document.querySelector('#play').onclick=()=>{running=!running;document.querySelector('#play').textContent=running?'Ⅱ Пауза':'▶ Запуск';document.querySelector('#status').textContent=running?'● ПРОИЗВОДСТВО РАБОТАЕТ':'● ЛИНИЯ НА ПАУЗЕ';document.querySelector('#status').style.color=running?'#42e69a':'#ffc857'};
+document.querySelector('#reset').onclick=()=>{elapsed=0;completed=0;bottles.forEach((b,i)=>{b.g.position.x=4.8+i*1.15;b.fill=0;b.capped=false;b.liquid.scale.y=.01;b.liquid.position.y=.2;b.cap.position.y=1.5});document.querySelector('#count').textContent='0'};
+document.querySelector('#slow').onclick=()=>{speed=speed===1?0.5:speed===.5?2:1;document.querySelector('#slow').textContent='×'+speed+' скорость'};
+document.querySelector('#view').onclick=()=>{camera.position.set(13,10,18);orbit.target.set(0,1.5,0)};
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-(animate.last||now))/1000,.05);animate.last=now;if(running){elapsed+=dt*speed;let t=elapsed; // water route and filtration pulses
+tankWater.position.y=1.1+Math.sin(t*.45)*.08;
+filterLiquid.forEach((f,i)=>{f.material=water;f.scale.y=.8+.15*Math.sin(t*2+i);});
+drops.forEach((d,i)=>{let q=(t*.45+i/drops.length)%1;let x=-8.8+q*8.5;d.position.set(x,2.3+.12*Math.sin(q*8),0);d.visible=true});
+pumpRotor.rotation.y=t*5;
+let phase=(t%cycle)/cycle;let current=phase<.16?0:phase<.32?1:phase<.43?2:phase<.76?3:4;let st=labels[current];setPanel(st[0],st[1]);
+document.querySelector('#filter').textContent=phase>.16&&phase<.43?'РАБОТАЕТ':'ГОТОВО';
+let fillPercent=0;
+bottles.forEach((b,i)=>{let pos=(t*.62+i*1.45)%7.2;b.g.position.x=4.7+pos;let local=(pos-1.0+7.2)%7.2;
+ // fill zone x~5.5-7.2; fill smoothly when bottle enters zone
+ let filling=pos>1.0&&pos<2.65;b.fill=filling?Math.min(1,(pos-1.0)/1.65):((pos>=2.65)?1:0);
+ b.liquid.scale.y=Math.max(.01,b.fill*1.0);b.liquid.position.y=.18+b.fill*.48;
+ // cap press station x~9.5; cap descends, seats, then rides on bottle
+ let capZone=pos>4.2&&pos<5.15;let capProgress=capZone?(pos-4.2)/.95:(pos>=5.15?1:0);b.capped=capProgress>=1;
+ b.cap.position.y=1.5-.34*Math.sin(Math.PI*Math.min(1,capProgress));if(b.capped)b.cap.position.y=1.39;
+ if(filling)fillPercent=Math.max(fillPercent,Math.round(b.fill*100));
+ if(pos<.12&&t>cycle*.5&&i===0)completed++;
+ });
+ document.querySelector('#fill').textContent=fillPercent+' %';document.querySelector('#count').textContent=String(Math.floor(t/3.5));
+ document.querySelector('#temp').textContent=(24+Math.sin(t*.2)*.4).toFixed(1)+' °C';document.querySelector('#pressure').textContent=(2.4+Math.sin(t*.3)*.06).toFixed(2)+' bar';
+ }orbit.update();renderer.render(scene,camera)}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
